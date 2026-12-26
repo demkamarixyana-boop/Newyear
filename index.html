@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>С Новым 2027 Годом, Мама и Папа!</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Montserrat', sans-serif;
+    background: #140905 url('https://unsplash.com') center/cover no-repeat fixed;
+    overflow-x: hidden;
+    padding: 20px;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle, rgba(20,10,5,0.45) 0%, rgba(10,5,2,0.85) 100%);
+    z-index: 0;
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 420px;
+    perspective: 1200px;
+  }
+  /* Конверт */
+  .envelope {
+    position: relative;
+    width: 100%;
+    height: 260px;
+    background: linear-gradient(145deg, #8b1e24, #5c0f14);
+    border-radius: 16px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.85), 0 0 30px rgba(255, 190, 90, 0.25);
+    border: 2px solid #d4af37;
+    transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.6s ease;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  /* Верхний треугольный клапан */
+  .flap {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 145px;
+    background: linear-gradient(180deg, #a8242b, #731419);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top;
+    transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 4;
+    border-top: 2px solid #ffd700;
+  }
+  /* Нижние грани конверта */
+  .pocket {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, #691217 0%, #8b1e24 100%);
+    clip-path: polygon(0 100%, 0 35%, 50% 75%, 100% 35%, 100% 100%);
+    z-index: 3;
+  }
+  /* Сургучная печать */
+  .seal {
+    position: absolute;
+    top: 105px; left: 50%;
+    transform: translateX(-50%);
+    width: 74px; height: 74px;
+    background: radial-gradient(circle at 30% 30%, #ffe680, #d4af37, #8a6212);
+    border-radius: 50%;
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 32px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.6), inset 0 0 8px #fff;
+    border: 2px solid #fff3b0;
+    animation: pulse 1.6s infinite;
+    transition: all 0.4s ease;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: translateX(-50%) scale(1); }
+    50% { transform: translateX(-50%) scale(1.08); }
+  }
+  .env-label {
+    position: absolute;
+    bottom: 22px; width: 100%;
+    text-align: center;
+    z-index: 4;
+    color: #ffe8a3;
+    font-family: 'Marck Script', cursive;
+    font-size: 26px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  }
+  /* Анимация открытия конверта */
+  .envelope.open .flap { transform: rotateX(180deg); z-index: 1; }
+  .envelope.open .seal { opacity: 0; transform: translateX(-50%) scale(0.3); }
+  .envelope.hide {
+    transform: translateY(120px) scale(0.8);
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+  /* Письмо с поздравлением */
+  .card {
+    display: none;
+    background: rgba(25, 14, 10, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(255, 215, 0, 0.55);
+    border-radius: 22px;
+    padding: 32px 24px;
+    color: #fff8eb;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.9), 0 0 35px rgba(255, 180, 60, 0.25);
+    animation: epicReveal 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes epicReveal {
+    0% { opacity: 0; transform: translateY(80px) scale(0.85) rotateX(15deg); filter: brightness(2); }
+    100% { opacity: 1; transform: translateY(0) scale(1) rotateX(0); filter: brightness(1); }
+  }
+  .card h1 {
+    font-family: 'Marck Script', cursive;
+    font-size: 36px;
+    color: #ffd700;
+    text-align: center;
+    margin-bottom: 18px;
+    text-shadow: 0 2px 12px rgba(255, 215, 0, 0.45);
+  }
+  .card p {
+    font-size: 15px;
+    line-height: 1.65;
+    margin-bottom: 14px;
+    color: #f7efe2;
+  }
+  .sign {
+    font-family: 'Marck Script', cursive;
+    font-size: 28px;
+    color: #ffcf70;
+    text-align: right;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="fx"></canvas>
+
+<div class="stage">
+  <div class="envelope" id="env" onclick="openCard()">
+    <div class="flap"></div>
+    <div class="pocket"></div>
+    <div class="seal">🎄</div>
+    <div class="env-label">Для Мамы и Папы • Нажмите</div>
+  </div>
+
+  <div class="card" id="card">
+    <h1>С Новым 2027 Годом! ✨</h1>
+    <p>Дорогие мои мама и папа! В этот тёплый новогодний вечер хочется просто обнять вас и сказать самое главное — спасибо, что вы у меня есть.</p>
+    <p>Вы всегда рядом, поддерживаете в любую минуту и делаете наш дом местом, куда хочется возвращаться снова и снова. Я это бесконечно ценю.</p>
+    <p>Пусть новый год принесёт вам крепкое здоровье, спокойствие на душе, больше поводов для искренних улыбок и уютных вечеров. Пусть всё задуманное легко сбывается!</p>
+    <div class="sign">Очень люблю вас, ваш сын ❤️</div>
+  </div>
+</div>
+
+<script>
+  const c = document.getElementById('fx'), ctx = c.getContext('2d');
+  let w, h, snow = [], sparks = [];
+  function resize() { w = c.width = innerWidth; h = c.height = innerHeight; }
+  onresize = resize; resize();
+
+  for (let i = 0; i < 65; i++) {
+    snow.push({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.5 + 1, v: Math.random() * 0.8 + 0.4 });
+  }
+
+  function burst(x, y, count = 50) {
+    const cols = ['#ffd700', '#ffae42', '#fff3b0', '#ff6b6b', '#ffffff'];
+    for (let i = 0; i < count; i++) {
+      let a = Math.random() * Math.PI * 2, s = Math.random() * 5 + 1.5;
+      sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, col: cols[i % cols.length], life: 1 });
+    }
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255, 248, 230, 0.75)';
+    snow.forEach(s => {
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      s.y += s.v; s.x += Math.sin(s.y * 0.01) * 0.4;
+      if (s.y > h) { s.y = -5; s.x = Math.random() * w; }
+    });
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      let p = sparks[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= 0.018;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+      if (p.life <= 0) sparks.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(loop);
+  }
+  loop();
+
+  let opened = false;
+  function openCard() {
+    if (opened) return;
+    opened = true;
+    const env = document.getElementById('env');
+    env.classList.add('open');
+    burst(w / 2, h / 2, 80);
+
+    setTimeout(() => {
+      env.classList.add('hide');
+      document.getElementById('card').style.display = 'block';
+      for (let i = 0; i < 4; i++) {
+        setTimeout(() => burst(Math.random() * w * 0.8 + w * 0.1, Math.random() * h * 0.5 + h * 0.1, 45), i * 350);
+      }
+    }, 650);
+  }
+
+  document.addEventListener('pointerdown', e => {
+    if (opened) burst(e.clientX, e.clientY, 35);
+  });
+</script>
+</body>
+</html>
